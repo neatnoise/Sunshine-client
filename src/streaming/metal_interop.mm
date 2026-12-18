@@ -174,7 +174,6 @@ void* mtl_create_layer_for_window(void* sdl_window, uint32_t* out_width, uint32_
     metal_layer.framebufferOnly = NO;
     metal_layer.contentsScale = [ns_window backingScaleFactor];
     metal_layer.opaque = YES;
-    metal_layer.displaySyncEnabled = YES;  // Enable vsync
     
     // Match the content view's bounds
     CGRect bounds = [content_view bounds];
