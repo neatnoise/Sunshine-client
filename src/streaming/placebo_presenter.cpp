@@ -745,9 +745,9 @@ bool PlaceboPresenter::initialize(SDL_Window *window) {
     
     struct pl_vulkan_swapchain_params sp = {0};
     sp.surface = impl_->surface;
-    // Use MAILBOX mode for lower latency - shows newest frame at vsync
-    sp.present_mode = VK_PRESENT_MODE_MAILBOX_KHR;
-    sp.swapchain_depth = 3;  // Triple buffer for MAILBOX
+    // Use FIFO (vsync) mode for smooth frame pacing
+    sp.present_mode = VK_PRESENT_MODE_FIFO_KHR;
+    sp.swapchain_depth = 2;  // Double buffer for FIFO
     impl_->swapchain = pl_vulkan_create_swapchain(impl_->vulkan, &sp);
     if (!impl_->swapchain) {
         logging::warn("placebo", "Failed to create swapchain");
