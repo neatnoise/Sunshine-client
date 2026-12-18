@@ -181,6 +181,10 @@ if(APPLE)
                 add_custom_command(TARGET sunshine_client POST_BUILD
                         COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vulkan_icd_dir}"
                         COMMAND "${CMAKE_COMMAND}" -E copy "${_moltenvk_dylib}" "${_moltenvk_icd}" "${_vulkan_icd_dir}/"
+                        # Fix the install name so the bundled dylib is found via @rpath
+                        COMMAND install_name_tool -id "@rpath/libMoltenVK.dylib" "${_vulkan_icd_dir}/libMoltenVK.dylib"
+                        # Update the executable to use the bundled dylib via @executable_path
+                        COMMAND install_name_tool -change "@rpath/libMoltenVK.dylib" "@executable_path/../Resources/vulkan/icd.d/libMoltenVK.dylib" "$<TARGET_FILE:sunshine_client>"
                         COMMENT "Bundle MoltenVK for Vulkan support"
                         VERBATIM)
             else()
@@ -188,6 +192,8 @@ if(APPLE)
                 add_custom_command(TARGET sunshine_client POST_BUILD
                         COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vulkan_icd_dir}"
                         COMMAND "${CMAKE_COMMAND}" -E copy "${_moltenvk_dylib}" "${_vulkan_icd_dir}/"
+                        COMMAND install_name_tool -id "@rpath/libMoltenVK.dylib" "${_vulkan_icd_dir}/libMoltenVK.dylib"
+                        COMMAND install_name_tool -change "@rpath/libMoltenVK.dylib" "@executable_path/../Resources/vulkan/icd.d/libMoltenVK.dylib" "$<TARGET_FILE:sunshine_client>"
                         COMMENT "Bundle MoltenVK for Vulkan support"
                         VERBATIM)
             endif()
