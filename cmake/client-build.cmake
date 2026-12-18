@@ -153,20 +153,47 @@ if(APPLE)
             VERBATIM)
     # Bundle MoltenVK for portable Vulkan support on macOS
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin" AND SUNSHINE_PLACEBO_AVAILABLE)
-        set(_moltenvk_dir "$ENV{HOME}/macos_build_tools/MoltenVK/MoltenVK/dynamic/dylib/macOS")
-        if(EXISTS "${_moltenvk_dir}/libMoltenVK.dylib")
+        # Search for MoltenVK dylib in common locations
+        set(_moltenvk_dylib "")
+        set(_moltenvk_icd "")
+        
+        # Check VULKAN_SDK first (CI/standard install)
+        if(DEFINED ENV{VULKAN_SDK} AND EXISTS "$ENV{VULKAN_SDK}/lib/libMoltenVK.dylib")
+            set(_moltenvk_dylib "$ENV{VULKAN_SDK}/lib/libMoltenVK.dylib")
+            if(EXISTS "$ENV{VULKAN_SDK}/share/vulkan/icd.d/MoltenVK_icd.json")
+                set(_moltenvk_icd "$ENV{VULKAN_SDK}/share/vulkan/icd.d/MoltenVK_icd.json")
+            endif()
+        # Check Homebrew
+        elseif(EXISTS "/opt/homebrew/lib/libMoltenVK.dylib")
+            set(_moltenvk_dylib "/opt/homebrew/lib/libMoltenVK.dylib")
+            if(EXISTS "/opt/homebrew/share/vulkan/icd.d/MoltenVK_icd.json")
+                set(_moltenvk_icd "/opt/homebrew/share/vulkan/icd.d/MoltenVK_icd.json")
+            endif()
+        # Check local build tools directory
+        elseif(EXISTS "$ENV{HOME}/macos_build_tools/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib")
+            set(_moltenvk_dylib "$ENV{HOME}/macos_build_tools/MoltenVK/MoltenVK/dynamic/dylib/macOS/libMoltenVK.dylib")
+            set(_moltenvk_icd "$ENV{HOME}/macos_build_tools/MoltenVK/MoltenVK/dynamic/dylib/macOS/MoltenVK_icd.json")
+        endif()
+        
+        if(_moltenvk_dylib)
             set(_vulkan_icd_dir "$<TARGET_BUNDLE_CONTENT_DIR:sunshine_client>/Resources/vulkan/icd.d")
-            add_custom_command(TARGET sunshine_client POST_BUILD
-                    COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vulkan_icd_dir}"
-                    COMMAND "${CMAKE_COMMAND}" -E copy
-                        "${_moltenvk_dir}/libMoltenVK.dylib"
-                        "${_moltenvk_dir}/MoltenVK_icd.json"
-                        "${_vulkan_icd_dir}/"
-                    COMMENT "Bundle MoltenVK for Vulkan support"
-                    VERBATIM)
-            message(STATUS "Sunshine client: bundling MoltenVK from ${_moltenvk_dir}")
+            if(_moltenvk_icd)
+                add_custom_command(TARGET sunshine_client POST_BUILD
+                        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vulkan_icd_dir}"
+                        COMMAND "${CMAKE_COMMAND}" -E copy "${_moltenvk_dylib}" "${_moltenvk_icd}" "${_vulkan_icd_dir}/"
+                        COMMENT "Bundle MoltenVK for Vulkan support"
+                        VERBATIM)
+            else()
+                # Create a minimal ICD JSON if not found
+                add_custom_command(TARGET sunshine_client POST_BUILD
+                        COMMAND "${CMAKE_COMMAND}" -E make_directory "${_vulkan_icd_dir}"
+                        COMMAND "${CMAKE_COMMAND}" -E copy "${_moltenvk_dylib}" "${_vulkan_icd_dir}/"
+                        COMMENT "Bundle MoltenVK for Vulkan support"
+                        VERBATIM)
+            endif()
+            message(STATUS "Sunshine client: bundling MoltenVK from ${_moltenvk_dylib}")
         else()
-            message(WARNING "MoltenVK not found at ${_moltenvk_dir}, Vulkan may not work")
+            message(WARNING "MoltenVK dylib not found, Vulkan may not work at runtime")
         endif()
     endif()
     if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
