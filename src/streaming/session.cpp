@@ -756,6 +756,9 @@ namespace {
 #ifdef NXDK
     // PVIDEO owns pbkit while streaming, including when the CPU draws the startup dialog.
     auto *renderer = SDL_CreateRenderer(window, SDL_SOFTWARE_RENDERER);
+#elif defined(SUNSHINE_PLACEBO)
+    // Use software renderer to avoid conflicts with Vulkan/Metal when placebo is enabled
+    auto *renderer = SDL_CreateRenderer(window, SDL_SOFTWARE_RENDERER);
 #else
     auto *renderer = SDL_CreateRenderer(window, nullptr);
 #endif

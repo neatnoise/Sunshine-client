@@ -89,6 +89,14 @@ void mtl_set_edr_enabled(void* layer, bool enable, int pixel_format);
  */
 bool mtl_is_edr_supported(void* layer);
 
+/**
+ * Enable display sync (vsync) on SDL window's Vulkan Metal layer.
+ * Call this after SDL_Vulkan_CreateSurface to enable vsync.
+ * @param sdl_window SDL_Window pointer.
+ * @param enabled True to enable vsync, false to disable.
+ */
+void mtl_set_display_sync_enabled(void* sdl_window, bool enabled);
+
 #ifdef __cplusplus
 }
 #endif

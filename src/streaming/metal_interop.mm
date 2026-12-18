@@ -282,29 +282,24 @@ void mtl_set_edr_enabled(void* layer, bool enable, int pixel_format) {
         metal_layer.wantsExtendedDynamicRangeContent = YES;
         
         // Use appropriate pixel format and colorspace for HDR
-        CGColorSpaceRef colorspace = NULL;
         if (pixel_format == 1) {
             // RGBA16Float for HDR - supports full HDR range
             metal_layer.pixelFormat = MTLPixelFormatRGBA16Float;
-            colorspace = CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB);
+            metal_layer.colorspace = CGColorSpaceCreateWithName(kCGColorSpaceExtendedLinearSRGB);
         } else {
             // BGR10A2 for HDR10/PQ content
             metal_layer.pixelFormat = MTLPixelFormatBGR10A2Unorm;
             if (@available(macOS 11.0, *)) {
-                colorspace = CGColorSpaceCreateWithName(kCGColorSpaceITUR_2100_PQ);
+                metal_layer.colorspace = CGColorSpaceCreateWithName(kCGColorSpaceITUR_2100_PQ);
             } else {
-                colorspace = CGColorSpaceCreateWithName(kCGColorSpaceITUR_2020);
+                metal_layer.colorspace = CGColorSpaceCreateWithName(kCGColorSpaceITUR_2020);
             }
         }
-        metal_layer.colorspace = colorspace;
-        if (colorspace) CGColorSpaceRelease(colorspace);
     } else {
         // SDR mode
         metal_layer.wantsExtendedDynamicRangeContent = NO;
         metal_layer.pixelFormat = MTLPixelFormatBGRA8Unorm;
-        CGColorSpaceRef colorspace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
-        metal_layer.colorspace = colorspace;
-        if (colorspace) CGColorSpaceRelease(colorspace);
+        metal_layer.colorspace = CGColorSpaceCreateWithName(kCGColorSpaceSRGB);
     }
 }
 

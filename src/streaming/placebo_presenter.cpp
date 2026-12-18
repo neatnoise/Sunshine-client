@@ -10,27 +10,35 @@
 
 #ifdef SUNSHINE_PLACEBO
 
-#include "placebo_presenter.h"
+#include "src/streaming/placebo_presenter.h"
 #include "src/logging/logger.h"
-
-#include <atomic>
-#include <string>
+#include <cstdio>
+#include <cstdlib>
 #include <vector>
+#include <atomic>
 
 #if defined(__APPLE__)
-  #include <dlfcn.h>
-  #include <libgen.h>
-  #include <mach-o/dyld.h>
-  #include <vulkan/vulkan.h>
-  #include <vulkan/vulkan_metal.h>
+#include <vulkan/vulkan.h>
+#include <vulkan/vulkan_metal.h>
+#include <mach-o/dyld.h>
+#include <libgen.h>
+#include <unistd.h>
+#include <dlfcn.h>
+#include <objc/runtime.h>
+#include <objc/message.h>
+
+static void* g_moltenvk_handle = nullptr;
+static PFN_vkGetInstanceProcAddr g_vkGetInstanceProcAddr = nullptr;
 #endif
 
 #include <libplacebo/vulkan.h>
 #include <libplacebo/renderer.h>
+#include <libplacebo/shaders/colorspace.h>
 #include <libplacebo/swapchain.h>
 
 extern "C" {
 #include <libavutil/frame.h>
+#include <libavutil/pixdesc.h>
 #include <libavutil/hwcontext.h>
 #include <libavutil/mastering_display_metadata.h>
 }
@@ -51,10 +59,10 @@ extern "C" {
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_vulkan.h>
 
-#if defined(__APPLE__)
-static void* g_moltenvk_handle = nullptr;
-static PFN_vkGetInstanceProcAddr g_vkGetInstanceProcAddr = nullptr;
-#endif
+/**
+ * @brief Return the platform monotonic clock value in microseconds.
+ */
+extern "C" std::uint64_t PltGetMicroseconds(void);
 
 namespace streaming {
 

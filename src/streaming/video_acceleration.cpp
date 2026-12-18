@@ -99,42 +99,31 @@ namespace streaming {
   }
 
   std::vector<std::string> VideoAccelerationReport::summary_lines() const {
-    std::vector<std::string> lines;
-    
-    // Presentation method summary
+    const char *presentation = "GPU presentation: no software fallback";
     if (!fallbackReason.empty()) {
-      lines.emplace_back("SOFTWARE FALLBACK USED");
+      presentation = "SOFTWARE FALLBACK USED";
     } else if (gpuFrames == 0 && softwareFrames == 0) {
-      lines.emplace_back("No video frames were presented");
+      presentation = "No video frames were presented";
     } else if (!gpuPresentationRequested) {
-      lines.emplace_back("Software presentation selected");
+      presentation = "Software presentation selected";
+    } else if (!gpuPresenterName.empty()) {
+      presentation = nullptr;  // Will add custom line below
+    }
+    std::vector<std::string> lines;
+    if (presentation) {
+      lines.emplace_back(presentation);
     } else if (!gpuPresenterName.empty()) {
       lines.push_back("GPU presentation: " + gpuPresenterName);
-    } else {
-      lines.emplace_back("GPU presentation: active");
     }
-    
-    // Frame counts
-    if (gpuFrames > 0 || softwareFrames > 0) {
-      std::string frameStats = "Frames: " + std::to_string(gpuFrames) + " GPU";
-      if (softwareFrames > 0) {
-        frameStats += " | " + std::to_string(softwareFrames) + " software";
-      }
-      lines.push_back(frameStats);
-    }
-    
-    // Fallback reason if applicable
+    lines.push_back("GPU overlay: " + std::to_string(gpuFrames) + " frames | Software: " + std::to_string(softwareFrames) + " frames");
     if (!fallbackReason.empty()) {
       lines.push_back("Reason: " + fallbackReason);
     }
-    
-    // Video decoding info
     if (hwDecoderName.empty()) {
-      lines.push_back("Decoding: " + cpuFeatures + " (software)");
+      lines.push_back("Video decoding: CPU (" + cpuFeatures + (threaded ? ", threaded)" : ", single-threaded)"));
     } else {
-      lines.push_back("Decoding: " + hwDecoderName + " (hardware)");
+      lines.push_back("Video decoding: " + hwDecoderName);
     }
-    
     return lines;
   }
 }  // namespace streaming
