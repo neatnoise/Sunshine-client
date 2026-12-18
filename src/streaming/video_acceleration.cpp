@@ -99,23 +99,42 @@ namespace streaming {
   }
 
   std::vector<std::string> VideoAccelerationReport::summary_lines() const {
-    const char *presentation = "GPU presentation: no software fallback";
+    std::vector<std::string> lines;
+    
+    // Presentation method summary
     if (!fallbackReason.empty()) {
-      presentation = "SOFTWARE FALLBACK USED";
+      lines.emplace_back("SOFTWARE FALLBACK USED");
     } else if (gpuFrames == 0 && softwareFrames == 0) {
-      presentation = "No video frames were presented";
+      lines.emplace_back("No video frames were presented");
     } else if (!gpuPresentationRequested) {
-      presentation = "Software presentation selected";
+      lines.emplace_back("Software presentation selected");
+    } else if (!gpuPresenterName.empty()) {
+      lines.push_back("GPU presentation: " + gpuPresenterName);
+    } else {
+      lines.emplace_back("GPU presentation: active");
     }
-    std::vector<std::string> lines {
-      presentation,
-      "GPU overlay: " + std::to_string(gpuFrames) + " frames | Software: " + std::to_string(softwareFrames) + " frames",
-    };
+    
+    // Frame counts
+    if (gpuFrames > 0 || softwareFrames > 0) {
+      std::string frameStats = "Frames: " + std::to_string(gpuFrames) + " GPU";
+      if (softwareFrames > 0) {
+        frameStats += " | " + std::to_string(softwareFrames) + " software";
+      }
+      lines.push_back(frameStats);
+    }
+    
+    // Fallback reason if applicable
     if (!fallbackReason.empty()) {
       lines.push_back("Reason: " + fallbackReason);
     }
-    lines.push_back("FFmpeg: " + cpuFeatures + (threaded ? " | Threading enabled" : " | THREADING DISABLED"));
-    lines.emplace_back("Video decoding: CPU");
+    
+    // Video decoding info
+    if (hwDecoderName.empty()) {
+      lines.push_back("Decoding: " + cpuFeatures + " (software)");
+    } else {
+      lines.push_back("Decoding: " + hwDecoderName + " (hardware)");
+    }
+    
     return lines;
   }
 }  // namespace streaming
